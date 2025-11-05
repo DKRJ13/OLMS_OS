@@ -1,6 +1,6 @@
 #ifndef USER_H
 #define USER_H
-#include "common.h"
+#include "../UTILS/common.h"
 
 int register_user(int *newsock, char *buffer, int ret);
 int login_user(int *newsock, char *buffer, int ret);

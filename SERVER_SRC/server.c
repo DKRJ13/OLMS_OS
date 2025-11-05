@@ -1,7 +1,7 @@
 #include "server.h"
-#include "user.h"
-#include "book.h"
-#include "transaction.h"
+#include "../USERS/user.h"
+#include "../BOOKS/book.h"
+#include "../TRANSACTION/transaction.h"
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
