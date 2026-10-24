@@ -18,6 +18,21 @@ void print_menu() {
     printf("Enter your choice: ");
 }
 
+static void read_stream_until_eof(int sock, char *buffer) {
+    while (1) {
+        int n = read(sock, buffer, BUFFER_SIZE - 1);
+        if (n <= 0) break;
+        buffer[n] = '\0';
+        char *eof_marker = strstr(buffer, "End of file");
+        if (eof_marker != NULL) {
+            *eof_marker = '\0';
+            printf("%s", buffer);
+            break;
+        }
+        printf("%s", buffer);
+    }
+}
+
 int main() {
     int sock;
     struct sockaddr_in server_addr;
@@ -42,7 +57,11 @@ int main() {
 
     while (1) {
         print_menu();
-        scanf("%d", &choice);
+        if (scanf("%d", &choice) != 1) {
+            while (getchar() != '\n');
+            printf("Invalid choice.\n");
+            continue;
+        }
         getchar();
         if (choice == 1) {
             // Register
@@ -51,7 +70,7 @@ int main() {
             fgets(buffer, BUFFER_SIZE, stdin);
             if (strlen(buffer) >= BUFFER_SIZE-1 && buffer[BUFFER_SIZE-2] != '\n') {
                 printf("Input too long! Max %d characters allowed.\n", BUFFER_SIZE-2);
-                int c; while ((c = getchar()) != '\n' && c != EOF); // flush
+                int c; while ((c = getchar()) != '\n' && c != EOF);
                 buffer[0] = '\0';
                 continue;
             }
@@ -61,13 +80,14 @@ int main() {
             fgets(buffer, BUFFER_SIZE, stdin);
             if (strlen(buffer) >= BUFFER_SIZE-1 && buffer[BUFFER_SIZE-2] != '\n') {
                 printf("Input too long! Max %d characters allowed.\n", BUFFER_SIZE-2);
-                int c; while ((c = getchar()) != '\n' && c != EOF); // flush
+                int c; while ((c = getchar()) != '\n' && c != EOF);
                 buffer[0] = '\0';
                 continue;
             }
             buffer[strcspn(buffer, "\n")] = 0;
             write(sock, buffer, strlen(buffer));
             int n = read(sock, buffer, BUFFER_SIZE-1);
+            if (n <= 0) break;
             buffer[n] = '\0';
             printf("%s\n", buffer);
         } else if (choice == 2) {
@@ -82,6 +102,7 @@ int main() {
             buffer[strcspn(buffer, "\n")] = 0;
             write(sock, buffer, strlen(buffer));
             int n = read(sock, buffer, BUFFER_SIZE-1);
+            if (n <= 0) break;
             buffer[n] = '\0';
             printf("%s\n", buffer);
             if (strcmp(buffer, "Login successful") == 0) {
@@ -90,41 +111,39 @@ int main() {
                 while (1) {
                     printf("\nMember Menu:\n");
                     printf("1. Search Book\n2. View Books\n3. Borrow Book\n4. Return Book\n5. Forgot Password\n6. Logout\nEnter choice: ");
-                    scanf("%d", &mchoice);
-                    while (getchar() != '\n'); // flush the rest of the line
+                    if (scanf("%d", &mchoice) != 1) {
+                        while (getchar() != '\n');
+                        printf("Invalid choice.\n");
+                        continue;
+                    }
+                    while (getchar() != '\n');
                     if (mchoice == 1) {
                         write(sock, "M1", 2);
                         printf("Enter book name: ");
                         fgets(buffer, BUFFER_SIZE, stdin);
                         if (strlen(buffer) >= BUFFER_SIZE-1 && buffer[BUFFER_SIZE-2] != '\n') {
                             printf("Input too long! Max %d characters allowed.\n", BUFFER_SIZE-2);
-                            int c; while ((c = getchar()) != '\n' && c != EOF); // flush
+                            int c; while ((c = getchar()) != '\n' && c != EOF);
                             buffer[0] = '\0';
                             continue;
                         }
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (mchoice == 2) {
                         write(sock, "M2", 2);
                         printf("Books (name - count):\n");
-                        while (1) {
-                            int n = read(sock, buffer, BUFFER_SIZE-1);
-                            buffer[n] = '\0';
-                            if (strcmp(buffer, "End of file") == 0) break;
-                            printf("%s", buffer);
-                            //clear the buffer
-                            //memset(buffer, 0, BUFFER_SIZE);
-                        }
+                        read_stream_until_eof(sock, buffer);
                     } else if (mchoice == 3) {
                         write(sock, "M3", 2);
                         printf("Enter your username: ");
                         fgets(buffer, BUFFER_SIZE, stdin);
                         if (strlen(buffer) >= BUFFER_SIZE-1 && buffer[BUFFER_SIZE-2] != '\n') {
                             printf("Input too long! Max %d characters allowed.\n", BUFFER_SIZE-2);
-                            int c; while ((c = getchar()) != '\n' && c != EOF); // flush
+                            int c; while ((c = getchar()) != '\n' && c != EOF);
                             buffer[0] = '\0';
                             continue;
                         }
@@ -134,13 +153,14 @@ int main() {
                         fgets(buffer, BUFFER_SIZE, stdin);
                         if (strlen(buffer) >= BUFFER_SIZE-1 && buffer[BUFFER_SIZE-2] != '\n') {
                             printf("Input too long! Max %d characters allowed.\n", BUFFER_SIZE-2);
-                            int c; while ((c = getchar()) != '\n' && c != EOF); // flush
+                            int c; while ((c = getchar()) != '\n' && c != EOF);
                             buffer[0] = '\0';
                             continue;
                         }
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (mchoice == 4) {
@@ -149,7 +169,7 @@ int main() {
                         fgets(buffer, BUFFER_SIZE, stdin);
                         if (strlen(buffer) >= BUFFER_SIZE-1 && buffer[BUFFER_SIZE-2] != '\n') {
                             printf("Input too long! Max %d characters allowed.\n", BUFFER_SIZE-2);
-                            int c; while ((c = getchar()) != '\n' && c != EOF); // flush
+                            int c; while ((c = getchar()) != '\n' && c != EOF);
                             buffer[0] = '\0';
                             continue;
                         }
@@ -159,13 +179,14 @@ int main() {
                         fgets(buffer, BUFFER_SIZE, stdin);
                         if (strlen(buffer) >= BUFFER_SIZE-1 && buffer[BUFFER_SIZE-2] != '\n') {
                             printf("Input too long! Max %d characters allowed.\n", BUFFER_SIZE-2);
-                            int c; while ((c = getchar()) != '\n' && c != EOF); // flush
+                            int c; while ((c = getchar()) != '\n' && c != EOF);
                             buffer[0] = '\0';
                             continue;
                         }
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (mchoice == 5) {
@@ -174,13 +195,14 @@ int main() {
                         fgets(buffer, BUFFER_SIZE, stdin);
                         if (strlen(buffer) >= BUFFER_SIZE-1 && buffer[BUFFER_SIZE-2] != '\n') {
                             printf("Input too long! Max %d characters allowed.\n", BUFFER_SIZE-2);
-                            int c; while ((c = getchar()) != '\n' && c != EOF); // flush
+                            int c; while ((c = getchar()) != '\n' && c != EOF);
                             buffer[0] = '\0';
                             continue;
                         }
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                         if (strcmp(buffer, "Username found") == 0) {
@@ -189,6 +211,7 @@ int main() {
                             buffer[strcspn(buffer, "\n")] = 0;
                             write(sock, buffer, strlen(buffer));
                             n = read(sock, buffer, BUFFER_SIZE-1);
+                            if (n <= 0) break;
                             buffer[n] = '\0';
                             printf("%s\n", buffer);
                         }
@@ -209,6 +232,7 @@ int main() {
             buffer[strcspn(buffer, "\n")] = 0;
             write(sock, buffer, strlen(buffer));
             int n = read(sock, buffer, BUFFER_SIZE-1);
+            if (n <= 0) break;
             buffer[n] = '\0';
             printf("%s\n", buffer);
             if (strcmp(buffer, "Username found") == 0) {
@@ -217,6 +241,7 @@ int main() {
                 buffer[strcspn(buffer, "\n")] = 0;
                 write(sock, buffer, strlen(buffer));
                 n = read(sock, buffer, BUFFER_SIZE-1);
+                if (n <= 0) break;
                 buffer[n] = '\0';
                 printf("%s\n", buffer);
             }
@@ -228,6 +253,7 @@ int main() {
             buffer[strcspn(buffer, "\n")] = 0;
             write(sock, buffer, strlen(buffer));
             int n = read(sock, buffer, BUFFER_SIZE-1);
+            if (n <= 0) break;
             buffer[n] = '\0';
             printf("%s\n", buffer);
             if (strcmp(buffer, "Login successful") == 0) {
@@ -235,9 +261,13 @@ int main() {
                 int achoice;
                 while (1) {
                     printf("\nAdmin Menu:\n");
-                    printf("1. Add Book\n2. Search Book\n3. Delete Book\n4. Update Stock\n5. View Books\n6. Add Member\n7. Delete Member\n8. View Members\n9. View Transactions\n10. Logout\nEnter choice: ");
-                    scanf("%d", &achoice);
-                    while (getchar() != '\n'); // flush the rest of the line
+                    printf("1. Add Book\n2. Search Book\n3. Delete Book\n4. Update Stock\n5. View Books\n6. Add Member\n7. Delete Member\n8. View Members\n9. View Transactions\n10. Update Member\n11. Logout\nEnter choice: ");
+                    if (scanf("%d", &achoice) != 1) {
+                        while (getchar() != '\n');
+                        printf("Invalid choice.\n");
+                        continue;
+                    }
+                    while (getchar() != '\n');
                     if (achoice == 1) {
                         write(sock, "A1", 2);
                         printf("Enter book name: ");
@@ -249,6 +279,7 @@ int main() {
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (achoice == 2) {
@@ -258,6 +289,7 @@ int main() {
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (achoice == 3) {
@@ -267,6 +299,7 @@ int main() {
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (achoice == 4) {
@@ -280,22 +313,13 @@ int main() {
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (achoice == 5) {
                         write(sock, "A5", 2);
                         printf("Books:\n");
-                        int temp = 0;
-                        while (1) {
-                            int n = read(sock, buffer, BUFFER_SIZE-1);
-                            buffer[n] = '\0';
-                            //print buffer and x
-                            //printf("I am inside");
-                            //printf("%s (%d)\n", buffer, temp);
-                            if (strcmp(buffer, "End of file") == 0) break;
-                            printf("%s", buffer);
-                            temp++;
-                        }
+                        read_stream_until_eof(sock, buffer);
                     } else if (achoice == 6) {
                         write(sock, "A6", 2);
                         printf("Enter new member username: ");
@@ -307,6 +331,7 @@ int main() {
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (achoice == 7) {
@@ -316,27 +341,32 @@ int main() {
                         buffer[strcspn(buffer, "\n")] = 0;
                         write(sock, buffer, strlen(buffer));
                         int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
                         buffer[n] = '\0';
                         printf("%s\n", buffer);
                     } else if (achoice == 8) {
                         write(sock, "A8", 2);
                         printf("Members:\n");
-                        while (1) {
-                            int n = read(sock, buffer, BUFFER_SIZE-1);
-                            buffer[n] = '\0';
-                            if (strcmp(buffer, "End of file") == 0) break;
-                            printf("%s", buffer);
-                        }
+                        read_stream_until_eof(sock, buffer);
                     } else if (achoice == 9) {
                         write(sock, "A9", 2);
                         printf("Transactions:\n");
-                        while (1) {
-                            int n = read(sock, buffer, BUFFER_SIZE-1);
-                            buffer[n] = '\0';
-                            if (strcmp(buffer, "End of file") == 0) break;
-                            printf("%s", buffer);
-                        }
+                        read_stream_until_eof(sock, buffer);
                     } else if (achoice == 10) {
+                        write(sock, "A10", 3);
+                        printf("Enter member username to update: ");
+                        fgets(buffer, BUFFER_SIZE, stdin);
+                        buffer[strcspn(buffer, "\n")] = 0;
+                        write(sock, buffer, strlen(buffer));
+                        printf("Enter new password: ");
+                        fgets(buffer, BUFFER_SIZE, stdin);
+                        buffer[strcspn(buffer, "\n")] = 0;
+                        write(sock, buffer, strlen(buffer));
+                        int n = read(sock, buffer, BUFFER_SIZE-1);
+                        if (n <= 0) break;
+                        buffer[n] = '\0';
+                        printf("%s\n", buffer);
+                    } else if (achoice == 11) {
                         write(sock, "A0", 2);
                         printf("Logging out...\n");
                         break;

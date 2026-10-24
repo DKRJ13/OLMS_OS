@@ -1,0 +1,6 @@
+server
+client
+a.out
+*.o
+temp*.txt
+.DS_Store
